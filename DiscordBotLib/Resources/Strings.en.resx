@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <!-- MainWindow -->
+  <data name="Error_TokenEmpty" xml:space="preserve"><value>The bot token is not specified.</value></data>
+  <data name="Error_AlreadyStarted" xml:space="preserve"><value>The bot is already running.</value></data>
+  <data name="Error_TokenInvalidFormat" xml:space="preserve"><value>The bot token format is invalid.</value></data>
+  <data name="Error_AuthenticationFailed" xml:space="preserve"><value>Discord authentication failed. Please check that the bot token is correct.</value></data>
+  <data name="Error_LoginFailed" xml:space="preserve"><value>Failed to log in to Discord.</value></data>
+  <data name="Error_DisallowedIntents" xml:space="preserve"><value>A disallowed intent was specified. Please enable the Message Content Intent in the Discord Developer Portal.</value></data>
+  <data name="Error_InvalidIntents" xml:space="preserve"><value>The specified intents are invalid.</value></data>
+  <data name="Error_InvalidShard" xml:space="preserve"><value>The shard configuration is invalid, or sharding is required.</value></data>
+  <data name="Error_InvalidApiVersion" xml:space="preserve"><value>The Discord API version is invalid.</value></data>
+  <data name="Error_SendFailed" xml:space="preserve"><value>Failed to send a message to Discord.</value></data>
+  <data name="Error_ResponseEmpty" xml:space="preserve"><value>The response text is empty.</value></data>
+  <data name="Error_InvalidMaxLength" xml:space="preserve"><value>maxLength must be 2 or greater.</value></data>
+</root>

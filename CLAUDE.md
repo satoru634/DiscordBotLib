@@ -50,3 +50,4 @@ dotnet test DiscordBotLib.sln --filter "FullyQualifiedName~MessageSplitterTests"
 - Discord.Net の型は、できるだけ公開 API に出さない（利用側は `IDiscordBotClient` / `IIncomingMessage` を通して利用し、テストではフェイクに差し替えられるようにする）
 - Discord.Net に依存しない判定・加工処理は `Helpers/` の静的クラスに切り出し、ユニットテストで網羅する
 - ボットトークンをログや例外メッセージに含めない
+- 例外メッセージなど利用者の目に触れる文言は、コードに直接書かず `Resources/Strings.resx`（日本語、既定）と `Resources/Strings.en.resx`（英語）の両方に追加し、`LibStrings.Get(キー, カルチャ)` で取得する。カルチャは利用側から渡された値（`DiscordBotClient.Culture` など）を使う

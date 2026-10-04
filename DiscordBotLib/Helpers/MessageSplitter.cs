@@ -1,3 +1,6 @@
+using System.Globalization;
+using DiscordBotLib.Resources;
+
 namespace DiscordBotLib.Helpers
 {
     /// <summary>
@@ -15,12 +18,13 @@ namespace DiscordBotLib.Helpers
         /// </summary>
         /// <param name="text">分割する本文</param>
         /// <param name="maxLength">1 断片あたりの最大文字数（2 以上）</param>
+        /// <param name="culture">例外メッセージの言語（日本語・英語。null または未対応の言語の場合は日本語）</param>
         /// <returns>分割後の断片。本文が空または空白のみの場合は空のリスト</returns>
-        public static IReadOnlyList<string> Split(string? text, int maxLength = DiscordMaxMessageLength)
+        public static IReadOnlyList<string> Split(string? text, int maxLength = DiscordMaxMessageLength, CultureInfo? culture = null)
         {
             if (maxLength < 2)
             {
-                throw new ArgumentOutOfRangeException(nameof(maxLength), "maxLength は 2 以上を指定してください。");
+                throw new ArgumentOutOfRangeException(nameof(maxLength), LibStrings.Get("Error_InvalidMaxLength", culture));
             }
 
             List<string> chunks = new List<string>();

@@ -1,6 +1,8 @@
+using System.Globalization;
 using Discord;
 using DiscordBotLib.Helpers;
 using DiscordBotLib.Models;
+using DiscordBotLib.Resources;
 
 namespace DiscordBotLib.Services
 {
@@ -16,6 +18,9 @@ namespace DiscordBotLib.Services
         private static readonly AllowedMentions NoMentions = new AllowedMentions(AllowedMentionTypes.None) { MentionRepliedUser = false };
 
         private readonly IUserMessage _source;
+
+        /// <summary>例外メッセージの言語を取得する関数（送信時点のクライアントの設定を使う）。</summary>
+        private readonly Func<CultureInfo> _cultureProvider;
 
         /// <inheritdoc />
         public ulong MessageId => _source.Id;
@@ -47,9 +52,12 @@ namespace DiscordBotLib.Services
         /// <summary>
         /// 受信メッセージと、加工済みの情報を指定して初期化する。
         /// </summary>
-        public SocketIncomingMessage(IUserMessage source, bool isDirectMessage, string? guildName, string? channelName, string authorDisplayName, string content)
+        public SocketIncomingMessage(
+            IUserMessage source, bool isDirectMessage, string? guildName, string? channelName,
+            string authorDisplayName, string content, Func<CultureInfo> cultureProvider)
         {
             _source = source;
+            _cultureProvider = cultureProvider;
             IsDirectMessage = isDirectMessage;
             GuildName = guildName;
             ChannelName = channelName;
@@ -66,10 +74,11 @@ namespace DiscordBotLib.Services
         /// <inheritdoc />
         public async Task SendResponseAsync(string text, CancellationToken cancellationToken = default)
         {
-            IReadOnlyList<string> chunks = MessageSplitter.Split(text);
+            CultureInfo culture = _cultureProvider();
+            IReadOnlyList<string> chunks = MessageSplitter.Split(text, culture: culture);
             if (chunks.Count == 0)
             {
-                throw new ArgumentException("応答本文が空です。", nameof(text));
+                throw new ArgumentException(LibStrings.Get("Error_ResponseEmpty", culture), nameof(text));
             }
 
             RequestOptions options = new RequestOptions { CancelToken = cancellationToken };
@@ -94,7 +103,7 @@ namespace DiscordBotLib.Services
             }
             catch (Exception ex)
             {
-                throw new DiscordBotException("Discord へのメッセージ送信に失敗しました。", ex);
+                throw new DiscordBotException(LibStrings.Get("Error_SendFailed", culture), ex);
             }
         }
     }

@@ -1,8 +1,10 @@
+using System.Globalization;
 using Discord;
 using Discord.Net;
 using Discord.WebSocket;
 using DiscordBotLib.Helpers;
 using DiscordBotLib.Models;
+using DiscordBotLib.Resources;
 
 namespace DiscordBotLib.Services
 {
@@ -22,9 +24,43 @@ namespace DiscordBotLib.Services
         /// <summary>状態の読み書きを保護するためのロック。</summary>
         private readonly object _stateLock = new object();
 
+        private CultureInfo _culture;
         private DiscordSocketClient? _client;
         private BotConnectionState _state = BotConnectionState.Stopped;
         private volatile bool _isStopping;
+
+        /// <summary>例外メッセージの既定の言語（日本語）。</summary>
+        public static CultureInfo DefaultCulture => LibStrings.DefaultCulture;
+
+        /// <summary>
+        /// 例外メッセージの言語を既定（日本語）として初期化する。
+        /// </summary>
+        public DiscordBotClient()
+            : this(DefaultCulture)
+        {
+        }
+
+        /// <summary>
+        /// 例外メッセージの言語を指定して初期化する。
+        /// </summary>
+        /// <param name="culture">例外メッセージの言語（日本語・英語。未対応の言語の場合は日本語）</param>
+        /// <exception cref="ArgumentNullException"><paramref name="culture"/> が null の場合</exception>
+        public DiscordBotClient(CultureInfo culture)
+        {
+            ArgumentNullException.ThrowIfNull(culture);
+            _culture = culture;
+        }
+
+        /// <inheritdoc />
+        public CultureInfo Culture
+        {
+            get => Volatile.Read(ref _culture);
+            set
+            {
+                ArgumentNullException.ThrowIfNull(value);
+                Volatile.Write(ref _culture, value);
+            }
+        }
 
         /// <inheritdoc />
         public BotConnectionState State
@@ -49,7 +85,7 @@ namespace DiscordBotLib.Services
         {
             if (string.IsNullOrWhiteSpace(token))
             {
-                throw new ArgumentException("ボットトークンが指定されていません。", nameof(token));
+                throw new ArgumentException(LibStrings.Get("Error_TokenEmpty", Culture), nameof(token));
             }
 
             await _lifecycleLock.WaitAsync(cancellationToken);
@@ -57,7 +93,7 @@ namespace DiscordBotLib.Services
             {
                 if (State is not (BotConnectionState.Stopped or BotConnectionState.Error))
                 {
-                    throw new InvalidOperationException("ボットはすでに起動しています。");
+                    throw new InvalidOperationException(LibStrings.Get("Error_AlreadyStarted", Culture));
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();
@@ -84,7 +120,7 @@ namespace DiscordBotLib.Services
                 catch (Exception ex)
                 {
                     await DisposeClientAsync();
-                    DiscordBotException error = new DiscordBotException(GetLoginFailureMessage(ex), ex);
+                    DiscordBotException error = new DiscordBotException(GetLoginFailureMessage(ex, Culture), ex);
                     LastError = error;
                     SetState(BotConnectionState.Error, error);
                     throw error;
@@ -225,7 +261,7 @@ namespace DiscordBotLib.Services
             }
 
             int? closeCode = FindCloseCode(exception);
-            string? fatalReason = closeCode.HasValue ? GatewayCloseCodes.GetFatalReason(closeCode.Value) : null;
+            string? fatalReason = closeCode.HasValue ? GatewayCloseCodes.GetFatalReason(closeCode.Value, Culture) : null;
             if (fatalReason != null)
             {
                 // 切断イベントの中でクライアントを停止するとデッドロックするため、別タスクで停止する
@@ -271,7 +307,7 @@ namespace DiscordBotLib.Services
             }
 
             SocketIncomingMessage incoming = new SocketIncomingMessage(
-                userMessage, isDirectMessage, guildName, channelName, ResolveDisplayName(userMessage.Author), content);
+                userMessage, isDirectMessage, guildName, channelName, ResolveDisplayName(userMessage.Author), content, () => Culture);
             try
             {
                 MessageReceived?.Invoke(this, new IncomingMessageEventArgs(incoming));
@@ -319,16 +355,18 @@ namespace DiscordBotLib.Services
         }
 
         /// <summary>
-        /// ログイン失敗時の利用者向けメッセージを返す。
+        /// ログイン失敗時の利用者向けメッセージを、指定した言語で返す。
         /// </summary>
-        private static string GetLoginFailureMessage(Exception exception)
+        private static string GetLoginFailureMessage(Exception exception, CultureInfo culture)
         {
-            return exception switch
+            string key = exception switch
             {
-                ArgumentException => "ボットトークンの形式が正しくありません。",
-                HttpException { HttpCode: System.Net.HttpStatusCode.Unauthorized } => "Discord の認証に失敗しました。ボットトークンが正しいか確認してください。",
-                _ => "Discord へのログインに失敗しました。",
+                ArgumentException => "Error_TokenInvalidFormat",
+                HttpException { HttpCode: System.Net.HttpStatusCode.Unauthorized } => "Error_AuthenticationFailed",
+                _ => "Error_LoginFailed",
             };
+
+            return LibStrings.Get(key, culture);
         }
     }
 }

@@ -1,3 +1,6 @@
+using System.Globalization;
+using DiscordBotLib.Resources;
+
 namespace DiscordBotLib.Helpers
 {
     /// <summary>
@@ -28,17 +31,20 @@ namespace DiscordBotLib.Helpers
         /// 回復しない切断コードであれば、利用者向けの理由を返す。回復可能な（再接続すべき）コードの場合は null を返す。
         /// </summary>
         /// <param name="closeCode">切断コード</param>
-        public static string? GetFatalReason(int closeCode)
+        /// <param name="culture">理由の言語（日本語・英語。null または未対応の言語の場合は日本語）</param>
+        public static string? GetFatalReason(int closeCode, CultureInfo? culture)
         {
-            return closeCode switch
+            string? key = closeCode switch
             {
-                AuthenticationFailed => "Discord の認証に失敗しました。ボットトークンが正しいか確認してください。",
-                DisallowedIntents => "許可されていない Intent が指定されました。Discord Developer Portal で Message Content Intent を有効にしてください。",
-                InvalidIntents => "Intent の指定が無効です。",
-                InvalidShard or ShardingRequired => "シャードの設定が無効、またはシャーディングが必要です。",
-                InvalidApiVersion => "Discord API のバージョンが無効です。",
+                AuthenticationFailed => "Error_AuthenticationFailed",
+                DisallowedIntents => "Error_DisallowedIntents",
+                InvalidIntents => "Error_InvalidIntents",
+                InvalidShard or ShardingRequired => "Error_InvalidShard",
+                InvalidApiVersion => "Error_InvalidApiVersion",
                 _ => null,
             };
+
+            return key == null ? null : LibStrings.Get(key, culture);
         }
     }
 }

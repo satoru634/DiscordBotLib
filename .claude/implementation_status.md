@@ -14,6 +14,7 @@
 | 受信メッセージ（場所・発言者・加工済み本文、入力中表示、応答送信） | `Models/IIncomingMessage`（実装: `Services/SocketIncomingMessage`） | 2.5 |
 | 応答の分割（2000 文字、改行優先） | `Helpers/MessageSplitter` | 2.5 |
 | ログ用の場所文字列（`サーバー名#チャンネル名` / `DM`） | `Helpers/MessageLocation` | 4.1 |
+| 例外メッセージの日本語・英語対応 | `Resources/LibStrings`、`Strings.resx` / `Strings.en.resx` | 2.8 |
 
 ### 挙動に関する補足
 
@@ -21,10 +22,12 @@
 - Discord.Net の `LoginAsync` は形式不正のトークンでも例外を投げずに接続を続けるため、`StartAsync` の中で `TokenUtils.ValidateToken` を使って事前に検証している。形式は正しいが無効なトークンは、Gateway の切断コード 4004 で検知してエラー状態にする。
 - Developer Portal で Message Content Intent が無効な場合は、切断コード 4014 で検知してエラー状態にする（`DiscordBotException` のメッセージで設定方法を案内する）。
 - 一時的な切断は Discord.Net の自動再接続に任せ、その間は `Connecting` 状態とする。
+- 例外メッセージの言語は `DiscordBotClient.Culture`（コンストラクターまたはプロパティで指定、既定は日本語）で決まる。起動中に変更した場合は、変更後に発生した例外から反映される。英語（`en`、`en-US` など）以外のカルチャは日本語になる。
 
 ## テストの範囲
 
 - `Helpers/` の各クラスは、ユニットテストで網羅している。
+- `Resources/LibStrings` は、日本語・英語・フォールバックの挙動と、日本語・英語のリソースのキーが一致していることをテストしている。
 - `DiscordBotClient` は、Discord に接続せずに確認できる挙動（初期状態、トークンの検証、停止中の停止、キャンセル）のみをテストしている。
 - `SocketIncomingMessage` と、`DiscordBotClient` の接続後の挙動（受信イベント・状態遷移・送信）は、Discord.Net の型を生成できないためユニットテストの対象外。利用側の実環境での動作確認で確認する。
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using DiscordBotLib.Helpers;
 
 namespace DiscordBotLibTests.Helpers
@@ -123,6 +124,23 @@ namespace DiscordBotLibTests.Helpers
         public void Split_InvalidMaxLength_Throws(int maxLength)
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => MessageSplitter.Split("abc", maxLength));
+        }
+
+        [Fact]
+        public void Split_InvalidMaxLength_DefaultCulture_JapaneseMessage()
+        {
+            ArgumentOutOfRangeException ex = Assert.Throws<ArgumentOutOfRangeException>(() => MessageSplitter.Split("abc", 1));
+
+            Assert.StartsWith("maxLength は 2 以上を指定してください。", ex.Message);
+        }
+
+        [Fact]
+        public void Split_InvalidMaxLength_English_EnglishMessage()
+        {
+            ArgumentOutOfRangeException ex = Assert.Throws<ArgumentOutOfRangeException>(
+                () => MessageSplitter.Split("abc", 1, CultureInfo.GetCultureInfo("en")));
+
+            Assert.StartsWith("maxLength must be 2 or greater.", ex.Message);
         }
     }
 }
