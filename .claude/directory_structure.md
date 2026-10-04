@@ -20,6 +20,10 @@ DiscordBotLib/                              <- リポジトリルート
       BotConnectionStateChangedEventArgs.cs <- 接続状態変化のイベント引数
       IIncomingMessage.cs                   <- 応答対象の受信メッセージ（インターフェース）
       IncomingMessageEventArgs.cs           <- メッセージ受信のイベント引数
+    Resources/
+      Strings.resx                          <- メッセージ文言（日本語、既定）
+      Strings.en.resx                       <- メッセージ文言（英語）
+      LibStrings.cs                         <- 文言をカルチャ指定で取得する内部クラス
     Services/
       IDiscordBotClient.cs                  <- ボットクライアントのインターフェース
       DiscordBotClient.cs                   <- Discord.Net による実装
@@ -32,6 +36,8 @@ DiscordBotLib/                              <- リポジトリルート
       MessageFilterTests.cs / MessageLocationTests.cs / MessageSplitterTests.cs
     Models/
       BotConnectionStateChangedEventArgsTests.cs
+    Resources/
+      LibStringsTests.cs                    <- 日本語・英語・フォールバック、キーの一致
     Services/
       DiscordBotClientTests.cs              <- 接続を伴わない挙動のみ
 ```

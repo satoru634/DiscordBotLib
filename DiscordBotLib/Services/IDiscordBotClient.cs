@@ -1,3 +1,4 @@
+using System.Globalization;
 using DiscordBotLib.Models;
 
 namespace DiscordBotLib.Services
@@ -15,6 +16,13 @@ namespace DiscordBotLib.Services
 
         /// <summary>直近に <see cref="BotConnectionState.Error"/> となった原因のエラー。</summary>
         Exception? LastError { get; }
+
+        /// <summary>
+        /// 例外メッセージの言語（日本語・英語。未対応の言語の場合は日本語）。
+        /// 起動中でも変更でき、変更後に発生した例外から反映される。
+        /// </summary>
+        /// <exception cref="ArgumentNullException">null を設定した場合</exception>
+        CultureInfo Culture { get; set; }
 
         /// <summary>
         /// 接続状態が変化したときに発生する。UI スレッド以外から発生することがある。

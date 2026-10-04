@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <!-- MainWindow -->
+  <data name="Error_TokenEmpty" xml:space="preserve"><value>ボットトークンが指定されていません。</value></data>
+  <data name="Error_AlreadyStarted" xml:space="preserve"><value>ボットはすでに起動しています。</value></data>
+  <data name="Error_TokenInvalidFormat" xml:space="preserve"><value>ボットトークンの形式が正しくありません。</value></data>
+  <data name="Error_AuthenticationFailed" xml:space="preserve"><value>Discord の認証に失敗しました。ボットトークンが正しいか確認してください。</value></data>
+  <data name="Error_LoginFailed" xml:space="preserve"><value>Discord へのログインに失敗しました。</value></data>
+  <data name="Error_DisallowedIntents" xml:space="preserve"><value>許可されていない Intent が指定されました。Discord Developer Portal で Message Content Intent を有効にしてください。</value></data>
+  <data name="Error_InvalidIntents" xml:space="preserve"><value>Intent の指定が無効です。</value></data>
+  <data name="Error_InvalidShard" xml:space="preserve"><value>シャードの設定が無効、またはシャーディングが必要です。</value></data>
+  <data name="Error_InvalidApiVersion" xml:space="preserve"><value>Discord API のバージョンが無効です。</value></data>
+  <data name="Error_SendFailed" xml:space="preserve"><value>Discord へのメッセージ送信に失敗しました。</value></data>
+  <data name="Error_ResponseEmpty" xml:space="preserve"><value>応答本文が空です。</value></data>
+  <data name="Error_InvalidMaxLength" xml:space="preserve"><value>maxLength は 2 以上を指定してください。</value></data>
+</root>

@@ -1,3 +1,4 @@
+using System.Globalization;
 using DiscordBotLib;
 using DiscordBotLib.Models;
 using DiscordBotLib.Services;
@@ -85,6 +86,84 @@ namespace DiscordBotLibTests.Services
 
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.StartAsync("token", cts.Token));
             Assert.Equal(BotConnectionState.Stopped, client.State);
+        }
+
+        // ── 例外メッセージの言語 ─────────────────────────────────────────────
+
+        [Fact]
+        public void Culture_Default_IsJapanese()
+        {
+            DiscordBotClient client = new DiscordBotClient();
+
+            Assert.Equal("ja", client.Culture.Name);
+            Assert.Same(DiscordBotClient.DefaultCulture, client.Culture);
+        }
+
+        [Fact]
+        public void Constructor_WithCulture_SetsCulture()
+        {
+            DiscordBotClient client = new DiscordBotClient(CultureInfo.GetCultureInfo("en"));
+
+            Assert.Equal("en", client.Culture.Name);
+        }
+
+        [Fact]
+        public void Constructor_NullCulture_Throws()
+        {
+            Assert.Throws<ArgumentNullException>(() => new DiscordBotClient(null!));
+        }
+
+        [Fact]
+        public void Culture_SetNull_Throws()
+        {
+            DiscordBotClient client = new DiscordBotClient();
+
+            Assert.Throws<ArgumentNullException>(() => client.Culture = null!);
+        }
+
+        [Fact]
+        public async Task StartAsync_EmptyToken_Japanese_JapaneseMessage()
+        {
+            DiscordBotClient client = new DiscordBotClient();
+
+            ArgumentException ex = await Assert.ThrowsAsync<ArgumentException>(
+                () => client.StartAsync("", TestContext.Current.CancellationToken));
+
+            Assert.StartsWith("ボットトークンが指定されていません。", ex.Message);
+        }
+
+        [Fact]
+        public async Task StartAsync_EmptyToken_English_EnglishMessage()
+        {
+            DiscordBotClient client = new DiscordBotClient(CultureInfo.GetCultureInfo("en"));
+
+            ArgumentException ex = await Assert.ThrowsAsync<ArgumentException>(
+                () => client.StartAsync("", TestContext.Current.CancellationToken));
+
+            Assert.StartsWith("The bot token is not specified.", ex.Message);
+        }
+
+        [Fact]
+        public async Task StartAsync_MalformedToken_CultureChangedAfterConstruction_UsesNewCulture()
+        {
+            DiscordBotClient client = new DiscordBotClient();
+            client.Culture = CultureInfo.GetCultureInfo("en");
+
+            DiscordBotException ex = await Assert.ThrowsAsync<DiscordBotException>(
+                () => client.StartAsync("invalid token", TestContext.Current.CancellationToken));
+
+            Assert.Equal("The bot token format is invalid.", ex.Message);
+        }
+
+        [Fact]
+        public async Task StartAsync_MalformedToken_Japanese_JapaneseMessage()
+        {
+            DiscordBotClient client = new DiscordBotClient(CultureInfo.GetCultureInfo("ja"));
+
+            DiscordBotException ex = await Assert.ThrowsAsync<DiscordBotException>(
+                () => client.StartAsync("invalid token", TestContext.Current.CancellationToken));
+
+            Assert.Equal("ボットトークンの形式が正しくありません。", ex.Message);
         }
 
         [Fact]

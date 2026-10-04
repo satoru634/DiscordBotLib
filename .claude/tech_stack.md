@@ -20,6 +20,7 @@
 | `IIncomingMessage` | 応答対象の受信メッセージ。場所・発言者の表示名・加工済み本文を持ち、入力中表示（`EnterTypingState`）と応答送信（`SendResponseAsync`）を行う |
 | `BotConnectionState` | 接続状態（`Stopped` / `Connecting` / `Running` / `Stopping` / `Error`） |
 | `DiscordBotException` | 本ライブラリが送出する例外 |
+| `DiscordBotClient.Culture` / `DefaultCulture` | 例外メッセージの言語（日本語・英語）。既定は日本語 |
 | `Helpers/*` | Discord.Net に依存しない判定・加工処理（静的クラス） |
 
 利用側は `IDiscordBotClient` と `IIncomingMessage` だけを通して利用する。どちらもインターフェースなので、利用側のテストではフェイクに差し替えられる。
@@ -46,6 +47,13 @@ Stopped ──StartAsync──▶ Connecting ──接続完了（Connected）�
 
 - `StateChanged` と `MessageReceived` は、Discord.Net のスレッド（UI スレッド以外）から発生する。UI を更新する場合は、利用側で UI スレッドに戻すこと。
 - `MessageReceived` のハンドラーは Discord の受信処理の中で同期的に呼ばれる。LLM への問い合わせなど時間のかかる処理は、利用側で別タスクに切り離すこと。ハンドラーが投げた例外は、受信処理を止めないよう本ライブラリ側で握りつぶす。
+
+### 例外メッセージの多言語化
+
+- 文言は `Resources/Strings.resx`（日本語、既定のリソース）と `Resources/Strings.en.resx`（英語、サテライトアセンブリ `en/DiscordBotLib.resources.dll`）で管理し、内部クラス `LibStrings` で取得する。
+- 言語は利用側が `CultureInfo` で指定する（`new DiscordBotClient(culture)` または `client.Culture = culture`）。利用側の表示言語の設定をそのまま渡し、言語を切り替えたときは設定し直す想定。
+- `en-US` などの地域付きカルチャは親カルチャ（`en`）のリソースを使う。日本語・英語以外のカルチャは、既定のリソース（日本語）にフォールバックする。
+- 静的なヘルパーで例外やメッセージを返すもの（`GatewayCloseCodes.GetFatalReason` / `MessageSplitter.Split`）は、引数でカルチャを受け取る。
 
 ### Gateway Intent
 
