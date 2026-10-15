@@ -260,8 +260,8 @@ namespace DiscordBotLib.Services
                 return Task.CompletedTask;
             }
 
-            int? closeCode = FindCloseCode(exception);
-            string? fatalReason = closeCode.HasValue ? GatewayCloseCodes.GetFatalReason(closeCode.Value, Culture) : null;
+            // 無効なトークン（REST の HTTP 401）や、設定の見直しが必要な切断コードは、再接続しても回復しないためエラーにする
+            string? fatalReason = FatalDisconnectDetector.GetFatalReason(exception, Culture);
             if (fatalReason != null)
             {
                 // 切断イベントの中でクライアントを停止するとデッドロックするため、別タスクで停止する
@@ -336,22 +336,6 @@ namespace DiscordBotLib.Services
         {
             string? nickname = (user as IGuildUser)?.Nickname;
             return DisplayNameResolver.Resolve(nickname, user.GlobalName, user.Username);
-        }
-
-        /// <summary>
-        /// 例外（内部例外を含む）から Gateway の切断コードを探す。
-        /// </summary>
-        private static int? FindCloseCode(Exception? exception)
-        {
-            for (Exception? current = exception; current != null; current = current.InnerException)
-            {
-                if (current is WebSocketClosedException closed)
-                {
-                    return closed.CloseCode;
-                }
-            }
-
-            return null;
         }
 
         /// <summary>
