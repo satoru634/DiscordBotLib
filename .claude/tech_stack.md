@@ -41,7 +41,7 @@ Stopped ──StartAsync──▶ Connecting ──接続完了（Connected）�
 
 - 起動・停止は `SemaphoreSlim` で直列化している。
 - `DiscordSocketClient` は起動ごとに生成し、停止時に破棄する（再起動時に前回の状態を持ち越さないため）。
-- 回復しない切断（`GatewayCloseCodes.GetFatalReason` が理由を返すもの）では、`Disconnected` イベントの中でクライアントを停止するとデッドロックするため、別タスクで停止してから `Error` にする。
+- 回復しない切断（`FatalDisconnectDetector.GetFatalReason` が理由を返すもの。WebSocket の切断コードは `GatewayCloseCodes` で判定し、REST の HTTP 401 は無効なトークンとして判定する）では、`Disconnected` イベントの中でクライアントを停止するとデッドロックするため、別タスクで停止してから `Error` にする。
 
 ### スレッドに関する注意
 
@@ -53,7 +53,7 @@ Stopped ──StartAsync──▶ Connecting ──接続完了（Connected）�
 - 文言は `Resources/Strings.resx`（日本語、既定のリソース）と `Resources/Strings.en.resx`（英語、サテライトアセンブリ `en/DiscordBotLib.resources.dll`）で管理し、内部クラス `LibStrings` で取得する。
 - 言語は利用側が `CultureInfo` で指定する（`new DiscordBotClient(culture)` または `client.Culture = culture`）。利用側の表示言語の設定をそのまま渡し、言語を切り替えたときは設定し直す想定。
 - `en-US` などの地域付きカルチャは親カルチャ（`en`）のリソースを使う。日本語・英語以外のカルチャは、既定のリソース（日本語）にフォールバックする。
-- 静的なヘルパーで例外やメッセージを返すもの（`GatewayCloseCodes.GetFatalReason` / `MessageSplitter.Split`）は、引数でカルチャを受け取る。
+- 静的なヘルパーで例外やメッセージを返すもの（`FatalDisconnectDetector.GetFatalReason` / `GatewayCloseCodes.GetFatalReason` / `MessageSplitter.Split`）は、引数でカルチャを受け取る。
 
 ### Gateway Intent
 
