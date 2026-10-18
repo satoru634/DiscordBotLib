@@ -15,6 +15,12 @@ namespace DiscordBotLib.Models
         /// <summary>DM で受信したかどうか。</summary>
         bool IsDirectMessage { get; }
 
+        /// <summary>サーバー ID（DM の場合は null）。</summary>
+        ulong? GuildId { get; }
+
+        /// <summary>スレッドで受信した場合は親チャンネルの ID（権限の判定に使う。仕様 7.5）。それ以外は null。</summary>
+        ulong? ParentChannelId { get; }
+
         /// <summary>サーバー名（DM の場合は null）。</summary>
         string? GuildName { get; }
 
@@ -29,6 +35,12 @@ namespace DiscordBotLib.Models
 
         /// <summary>発言者の表示名（ニックネーム → グローバル表示名 → ユーザー名 の順で解決済み）。</summary>
         string AuthorDisplayName { get; }
+
+        /// <summary>発言者が持つロールの ID（@everyone は含まない。DM の場合は空）。</summary>
+        IReadOnlyList<ulong> AuthorRoleIds { get; }
+
+        /// <summary>発言者がサーバーの管理者（Administrator 権限、またはサーバーの所有者）かどうか（DM の場合は false）。</summary>
+        bool IsAuthorAdministrator { get; }
 
         /// <summary>加工済みの本文（空にはならない）。</summary>
         string Content { get; }

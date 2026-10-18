@@ -32,6 +32,18 @@ namespace DiscordBotLib.Services
         public bool IsDirectMessage { get; }
 
         /// <inheritdoc />
+        public ulong? GuildId { get; }
+
+        /// <inheritdoc />
+        public ulong? ParentChannelId { get; }
+
+        /// <inheritdoc />
+        public IReadOnlyList<ulong> AuthorRoleIds { get; }
+
+        /// <inheritdoc />
+        public bool IsAuthorAdministrator { get; }
+
+        /// <inheritdoc />
         public string? GuildName { get; }
 
         /// <inheritdoc />
@@ -52,12 +64,24 @@ namespace DiscordBotLib.Services
         /// <summary>
         /// 受信メッセージと、加工済みの情報を指定して初期化する。
         /// </summary>
+        /// <param name="source">受信したメッセージ</param>
+        /// <param name="isDirectMessage">DM かどうか</param>
+        /// <param name="guildName">サーバー名（DM の場合は null）</param>
+        /// <param name="channelName">チャンネル名（DM の場合は null）</param>
+        /// <param name="authorDisplayName">発言者の表示名</param>
+        /// <param name="content">加工済みの本文</param>
+        /// <param name="cultureProvider">例外メッセージの言語を返す関数</param>
+        /// <param name="scope">サーバーでの発言の場合、場所と発言者の権限に関わる情報（DM の場合は null）</param>
         public SocketIncomingMessage(
             IUserMessage source, bool isDirectMessage, string? guildName, string? channelName,
-            string authorDisplayName, string content, Func<CultureInfo> cultureProvider)
+            string authorDisplayName, string content, Func<CultureInfo> cultureProvider, InteractionScope? scope = null)
         {
             _source = source;
             _cultureProvider = cultureProvider;
+            GuildId = scope?.GuildId;
+            ParentChannelId = scope?.ParentChannelId;
+            AuthorRoleIds = scope?.UserRoleIds ?? Array.Empty<ulong>();
+            IsAuthorAdministrator = scope?.IsUserAdministrator ?? false;
             IsDirectMessage = isDirectMessage;
             GuildName = guildName;
             ChannelName = channelName;

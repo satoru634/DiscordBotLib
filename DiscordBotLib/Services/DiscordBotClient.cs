@@ -81,6 +81,12 @@ namespace DiscordBotLib.Services
         public event EventHandler<IncomingMessageEventArgs>? MessageReceived;
 
         /// <inheritdoc />
+        public event EventHandler<SlashCommandEventArgs>? SlashCommandReceived;
+
+        /// <inheritdoc />
+        public event EventHandler<AutocompleteEventArgs>? AutocompleteReceived;
+
+        /// <inheritdoc />
         public async Task StartAsync(string token, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(token))
@@ -108,6 +114,8 @@ namespace DiscordBotLib.Services
                 client.Connected += OnConnectedAsync;
                 client.Disconnected += OnDisconnectedAsync;
                 client.MessageReceived += OnMessageReceivedAsync;
+                client.SlashCommandExecuted += OnSlashCommandExecutedAsync;
+                client.AutocompleteExecuted += OnAutocompleteExecutedAsync;
                 _client = client;
 
                 try
@@ -152,6 +160,59 @@ namespace DiscordBotLib.Services
             finally
             {
                 _lifecycleLock.Release();
+            }
+        }
+
+        /// <inheritdoc />
+        public IReadOnlyList<GuildInfo> GetGuilds()
+        {
+            DiscordSocketClient? client = _client;
+            if (client == null || State != BotConnectionState.Running)
+            {
+                return Array.Empty<GuildInfo>();
+            }
+
+            return client.Guilds
+                .Select(ToGuildInfo)
+                .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+        }
+
+        /// <inheritdoc />
+        public async Task RegisterGuildCommandsAsync(
+            ulong guildId, IReadOnlyList<SlashCommandDefinition> commands, CancellationToken cancellationToken = default)
+        {
+            CultureInfo culture = Culture;
+            SlashCommandValidator.Validate(commands, culture);
+
+            DiscordSocketClient? client = _client;
+            if (client == null || State != BotConnectionState.Running)
+            {
+                throw new InvalidOperationException(LibStrings.Get("Error_NotRunning", culture));
+            }
+
+            SocketGuild guild = client.GetGuild(guildId)
+                ?? throw new DiscordBotException(LibStrings.Format("Error_GuildNotFound", culture, guildId));
+
+            ApplicationCommandProperties[] properties = commands
+                .Select(c => (ApplicationCommandProperties)SlashCommandPropertiesFactory.Create(c))
+                .ToArray();
+            try
+            {
+                await guild.BulkOverwriteApplicationCommandAsync(properties, new RequestOptions { CancelToken = cancellationToken });
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (HttpException ex) when (ex.HttpCode == System.Net.HttpStatusCode.Forbidden)
+            {
+                // 「applications.commands」のスコープなしで招待されたボットは、コマンドを登録できない
+                throw new DiscordBotException(LibStrings.Get("Error_MissingCommandsScope", culture), ex);
+            }
+            catch (Exception ex)
+            {
+                throw new DiscordBotException(LibStrings.Get("Error_RegisterCommandsFailed", culture), ex);
             }
         }
 
@@ -202,6 +263,8 @@ namespace DiscordBotLib.Services
             client.Connected -= OnConnectedAsync;
             client.Disconnected -= OnDisconnectedAsync;
             client.MessageReceived -= OnMessageReceivedAsync;
+            client.SlashCommandExecuted -= OnSlashCommandExecutedAsync;
+            client.AutocompleteExecuted -= OnAutocompleteExecutedAsync;
             try
             {
                 await client.StopAsync();
@@ -306,8 +369,9 @@ namespace DiscordBotLib.Services
                 channelName = guildChannel.Name;
             }
 
+            InteractionScope? scope = isDirectMessage ? null : ResolveScope(userMessage.Channel, userMessage.Author);
             SocketIncomingMessage incoming = new SocketIncomingMessage(
-                userMessage, isDirectMessage, guildName, channelName, ResolveDisplayName(userMessage.Author), content, () => Culture);
+                userMessage, isDirectMessage, guildName, channelName, ResolveDisplayName(userMessage.Author), content, () => Culture, scope);
             try
             {
                 MessageReceived?.Invoke(this, new IncomingMessageEventArgs(incoming));
@@ -318,6 +382,117 @@ namespace DiscordBotLib.Services
             }
 
             return Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// スラッシュコマンドの受信時の処理。サーバーで実行されたものだけを <see cref="SlashCommandReceived"/> で伝える。
+        /// </summary>
+        private Task OnSlashCommandExecutedAsync(SocketSlashCommand command)
+        {
+            if (_isStopping || command.GuildId is not ulong guildId)
+            {
+                return Task.CompletedTask;
+            }
+
+            SocketGuild? guild = _client?.GetGuild(guildId);
+            InteractionScope scope = ResolveInteractionScope(guildId, command.ChannelId, command.Channel, command.User);
+            SocketSlashCommandContext context = new SocketSlashCommandContext(
+                command, scope, guild?.Name ?? string.Empty, ResolveDisplayName(command.User), () => Culture);
+            try
+            {
+                SlashCommandReceived?.Invoke(this, new SlashCommandEventArgs(context));
+            }
+            catch (Exception)
+            {
+                // 購読側の例外で Discord の受信処理を止めないよう、ここで握りつぶす（購読側で処理すること）
+            }
+
+            return Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// オートコンプリートの問い合わせの受信時の処理。サーバーで行われたものだけを <see cref="AutocompleteReceived"/> で伝える。
+        /// </summary>
+        private Task OnAutocompleteExecutedAsync(SocketAutocompleteInteraction interaction)
+        {
+            if (_isStopping || interaction.GuildId is not ulong guildId)
+            {
+                return Task.CompletedTask;
+            }
+
+            InteractionScope scope = ResolveInteractionScope(guildId, interaction.ChannelId, interaction.Channel, interaction.User);
+            SocketAutocompleteContext context = new SocketAutocompleteContext(interaction, scope, () => Culture);
+            try
+            {
+                AutocompleteReceived?.Invoke(this, new AutocompleteEventArgs(context));
+            }
+            catch (Exception)
+            {
+                // 購読側の例外で Discord の受信処理を止めないよう、ここで握りつぶす
+            }
+
+            return Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// メッセージのチャンネルと発言者から、場所と権限に関わる情報を解決する（サーバーでの発言のみ）。
+        /// </summary>
+        private InteractionScope? ResolveScope(ISocketMessageChannel channel, IUser author)
+        {
+            if (channel is not SocketGuildChannel guildChannel)
+            {
+                return null;
+            }
+
+            return ResolveInteractionScope(guildChannel.Guild.Id, channel.Id, channel, author);
+        }
+
+        /// <summary>
+        /// サーバー・チャンネル・ユーザーから、場所と権限に関わる情報を解決する。
+        /// チャンネルが手元にない場合（キャッシュにない場合）は、クライアントから探す。
+        /// </summary>
+        private InteractionScope ResolveInteractionScope(ulong guildId, ulong? channelId, IChannel? channel, IUser user)
+        {
+            ulong resolvedChannelId = channelId ?? channel?.Id ?? 0;
+            IChannel? resolvedChannel = channel ?? (resolvedChannelId != 0 ? _client?.GetChannel(resolvedChannelId) : null);
+            ulong? parentChannelId = (resolvedChannel as SocketThreadChannel)?.ParentChannel?.Id;
+            string? channelName = (resolvedChannel as IGuildChannel)?.Name;
+
+            IReadOnlyList<ulong> roleIds = Array.Empty<ulong>();
+            bool isAdministrator = false;
+            if (user is SocketGuildUser guildUser)
+            {
+                roleIds = guildUser.Roles.Where(r => !r.IsEveryone).Select(r => r.Id).ToList();
+                isAdministrator = guildUser.GuildPermissions.Administrator;
+            }
+
+            return new InteractionScope(guildId, resolvedChannelId, parentChannelId, channelName, roleIds, isAdministrator);
+        }
+
+        /// <summary>
+        /// サーバーの情報を、チャンネル（スレッドを除く）とロール（@everyone を除く）を含めて変換する。
+        /// </summary>
+        private static GuildInfo ToGuildInfo(SocketGuild guild)
+        {
+            List<GuildChannelInfo> channels = guild.Channels
+                .Where(c => c is not SocketThreadChannel && c is SocketTextChannel or SocketForumChannel)
+                .OrderBy(c => c.Position)
+                .Select(c => new GuildChannelInfo(c.Id, c.Name, c switch
+                {
+                    SocketForumChannel => GuildChannelKind.Forum,
+                    SocketVoiceChannel => GuildChannelKind.Voice,
+                    SocketNewsChannel => GuildChannelKind.Announcement,
+                    _ => GuildChannelKind.Text,
+                }))
+                .ToList();
+
+            List<GuildRoleInfo> roles = guild.Roles
+                .Where(r => !r.IsEveryone)
+                .OrderByDescending(r => r.Position)
+                .Select(r => new GuildRoleInfo(r.Id, r.Name, r.IsManaged))
+                .ToList();
+
+            return new GuildInfo(guild.Id, guild.Name, channels, roles);
         }
 
         /// <summary>
