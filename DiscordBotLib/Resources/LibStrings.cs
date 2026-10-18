@@ -26,6 +26,18 @@ namespace DiscordBotLib.Resources
         }
 
         /// <summary>
+        /// 指定したカルチャでメッセージ文言を取得し、引数を埋め込んだ文字列を返す。
+        /// </summary>
+        /// <param name="key">リソースキー</param>
+        /// <param name="culture">カルチャ（null の場合は既定の日本語）</param>
+        /// <param name="args">埋め込む引数（<c>{0}</c>、<c>{1}</c> …）</param>
+        public static string Format(string key, CultureInfo? culture, params object?[] args)
+        {
+            CultureInfo resolved = culture ?? DefaultCulture;
+            return string.Format(resolved, Get(key, resolved), args);
+        }
+
+        /// <summary>
         /// 指定したカルチャのリソースに定義されているキーの一覧を取得する（テスト用）。
         /// </summary>
         /// <param name="culture">カルチャ（<see cref="CultureInfo.InvariantCulture"/> で既定のリソース）</param>

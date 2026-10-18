@@ -16,7 +16,10 @@
 
 | 型 | 役割 |
 |---|---|
-| `IDiscordBotClient` / `DiscordBotClient` | ボットの起動（`StartAsync`）・停止（`StopAsync`）、接続状態（`State` / `StateChanged`）、応答対象メッセージの受信通知（`MessageReceived`） |
+| `IDiscordBotClient` / `DiscordBotClient` | ボットの起動（`StartAsync`）・停止（`StopAsync`）、接続状態（`State` / `StateChanged`）、応答対象メッセージの受信通知（`MessageReceived`）、スラッシュコマンド・オートコンプリートの受信通知（`SlashCommandReceived` / `AutocompleteReceived`）、ギルドコマンドの登録（`RegisterGuildCommandsAsync`）、サーバー一覧（`GetGuilds`） |
+| `ISlashCommandContext` / `IAutocompleteContext` | 受信したスラッシュコマンド・オートコンプリートの問い合わせ。場所・実行者のロール・管理者かどうかを持ち、応答（`DeferAsync` / `RespondAsync` / `FollowupAsync`、候補の `RespondAsync`）を行う |
+| `SlashCommandDefinition` / `SlashCommandOptionDefinition` / `SlashCommandChoice` | 登録するスラッシュコマンドの定義（Discord.Net の型を使わずに定義する） |
+| `GuildInfo` / `GuildChannelInfo` / `GuildRoleInfo` | サーバー・チャンネル（スレッドを除く）・ロール（@everyone を除く）の情報 |
 | `IIncomingMessage` | 応答対象の受信メッセージ。場所・発言者の表示名・加工済み本文を持ち、入力中表示（`EnterTypingState`）と応答送信（`SendResponseAsync`）を行う |
 | `BotConnectionState` | 接続状態（`Stopped` / `Connecting` / `Running` / `Stopping` / `Error`） |
 | `DiscordBotException` | 本ライブラリが送出する例外 |
@@ -47,6 +50,14 @@ Stopped ──StartAsync──▶ Connecting ──接続完了（Connected）�
 
 - `StateChanged` と `MessageReceived` は、Discord.Net のスレッド（UI スレッド以外）から発生する。UI を更新する場合は、利用側で UI スレッドに戻すこと。
 - `MessageReceived` のハンドラーは Discord の受信処理の中で同期的に呼ばれる。LLM への問い合わせなど時間のかかる処理は、利用側で別タスクに切り離すこと。ハンドラーが投げた例外は、受信処理を止めないよう本ライブラリ側で握りつぶす。
+
+### スラッシュコマンド（利用側の仕様 7.2）
+
+- 登録はギルドコマンドで行い、`RegisterGuildCommandsAsync` は、そのサーバーに本ボットが登録していたコマンドを一括で置き換える（`SocketGuild.BulkOverwriteApplicationCommandAsync`）。空の一覧を渡すと、すべて削除する。
+- 登録の前に `SlashCommandValidator` で Discord の制限（名前は英小文字・数字・`-`・`_` などで 1〜32 文字、説明は 1〜100 文字、引数は 25 個まで、必須の引数は任意の引数より前、選択肢は 25 個まで、1 サーバーあたり 100 コマンドまで など）を検証し、分かりやすいメッセージの `ArgumentException` にする。
+- `SlashCommandReceived` / `AutocompleteReceived` は Discord.Net のスレッドから同期的に発生する。Discord は 3 秒以内の応答を求めるため、利用側はハンドラーからすぐに戻り、時間のかかる処理は遅延応答（`DeferAsync`）を返してから別タスクで行う。
+- `ISlashCommandContext.RespondAsync` は、遅延応答のあとなら「考え中…」を結果に差し替え（`ModifyOriginalResponseAsync`）、そうでなければ通常の応答を返す。2000 文字を超える分は追加のメッセージ（`FollowupAsync`）で送る。メンションによる通知は行わない。
+- サーバー外（DM）からのコマンド・オートコンプリートは、ギルドコマンドのため届かない（届いても無視する）。
 
 ### 例外メッセージの多言語化
 

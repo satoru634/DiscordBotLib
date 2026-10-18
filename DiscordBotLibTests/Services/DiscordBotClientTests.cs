@@ -166,6 +166,47 @@ namespace DiscordBotLibTests.Services
             Assert.Equal("ボットトークンの形式が正しくありません。", ex.Message);
         }
 
+        // ── スラッシュコマンド・サーバー情報（接続しない範囲） ─────────────────
+
+        [Fact]
+        public void GetGuilds_WhenStopped_ReturnsEmpty()
+        {
+            DiscordBotClient client = new DiscordBotClient();
+
+            Assert.Empty(client.GetGuilds());
+        }
+
+        [Fact]
+        public async Task RegisterGuildCommandsAsync_WhenStopped_ThrowsInvalidOperation()
+        {
+            DiscordBotClient client = new DiscordBotClient();
+
+            InvalidOperationException ex = await Assert.ThrowsAsync<InvalidOperationException>(() => client.RegisterGuildCommandsAsync(
+                123, new[] { new SlashCommandDefinition("reset", "会話履歴を消去します") }, TestContext.Current.CancellationToken));
+
+            Assert.Equal("ボットが稼働していません。", ex.Message);
+        }
+
+        [Fact]
+        public async Task RegisterGuildCommandsAsync_InvalidDefinition_ThrowsArgumentBeforeConnecting()
+        {
+            // 定義の誤りは、稼働状態に関係なく先に検出する
+            DiscordBotClient client = new DiscordBotClient(CultureInfo.GetCultureInfo("en"));
+
+            ArgumentException ex = await Assert.ThrowsAsync<ArgumentException>(() => client.RegisterGuildCommandsAsync(
+                123, new[] { new SlashCommandDefinition("Reset", "description") }, TestContext.Current.CancellationToken));
+
+            Assert.StartsWith("The command or option name \"Reset\" is invalid.", ex.Message);
+        }
+
+        [Fact]
+        public async Task RegisterGuildCommandsAsync_Null_Throws()
+        {
+            DiscordBotClient client = new DiscordBotClient();
+
+            await Assert.ThrowsAsync<ArgumentNullException>(() => client.RegisterGuildCommandsAsync(123, null!, TestContext.Current.CancellationToken));
+        }
+
         [Fact]
         public async Task DisposeAsync_WhenStopped_Completes()
         {

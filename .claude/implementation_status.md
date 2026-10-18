@@ -15,6 +15,12 @@
 | 応答の分割（2000 文字、改行優先） | `Helpers/MessageSplitter` | 2.5 |
 | ログ用の場所文字列（`サーバー名#チャンネル名` / `DM`） | `Helpers/MessageLocation` | 4.1 |
 | 例外メッセージの日本語・英語対応 | `Resources/LibStrings`、`Strings.resx` / `Strings.en.resx` | 2.8 |
+| スラッシュコマンドの登録（ギルドコマンド。一括で置き換え・削除） | `DiscordBotClient.RegisterGuildCommandsAsync`、`Models/SlashCommandDefinition` | 7.2.1 |
+| スラッシュコマンドの定義の検証（名前・説明・引数・選択肢・数の制限） | `Helpers/SlashCommandValidator` | 7.2 |
+| スラッシュコマンドの受信と応答（遅延応答・結果への差し替え・追加のメッセージ・分割・通知の抑止） | `SlashCommandReceived`、`Models/ISlashCommandContext`（実装: `Services/SocketSlashCommandContext`） | 7.2.2・7.2.4 |
+| オートコンプリートの受信と応答（25 件・100 文字の制限） | `AutocompleteReceived`、`Models/IAutocompleteContext`、`Helpers/AutocompleteChoiceLimiter` | 7.2.2 |
+| サーバー・チャンネル・ロールの一覧 | `DiscordBotClient.GetGuilds`、`Models/GuildInfo` | 7.2.1・7.5 |
+| 発言者・コマンド実行者のロール・管理者かどうか、スレッドの親チャンネル（権限の判定用） | `IIncomingMessage` / `ISlashCommandContext` / `IAutocompleteContext` | 7.5 |
 
 ### 挙動に関する補足
 
@@ -29,10 +35,16 @@
 
 - `Helpers/` の各クラスは、ユニットテストで網羅している。`FatalDisconnectDetector` は、Discord.Net の例外（`HttpException` / `WebSocketClosedException`）を生成して判定を確認している（Discord とは通信しない）。
 - `Resources/LibStrings` は、日本語・英語・フォールバックの挙動と、日本語・英語のリソースのキーが一致していることをテストしている。
-- `DiscordBotClient` は、Discord に接続せずに確認できる挙動（初期状態、トークンの検証、停止中の停止、キャンセル）のみをテストしている。
-- `SocketIncomingMessage` と、`DiscordBotClient` の接続後の挙動（受信イベント・状態遷移・送信）は、Discord.Net の型を生成できないためユニットテストの対象外。利用側の実環境での動作確認で確認する。
+- `DiscordBotClient` は、Discord に接続せずに確認できる挙動（初期状態、トークンの検証、停止中の停止、キャンセル、停止中のサーバー一覧・コマンドの登録）のみをテストしている。
+- `SlashCommandPropertiesFactory`（コマンド定義から Discord.Net の登録用の型への変換）は、Discord と通信しないためテストしている。
+- `SocketIncomingMessage` / `SocketSlashCommandContext` / `SocketAutocompleteContext` と、`DiscordBotClient` の接続後の挙動（受信イベント・状態遷移・送信・コマンドの登録・サーバー一覧）は、Discord.Net の型を生成できないためユニットテストの対象外。実環境での動作確認で確認する。
+
+### スラッシュコマンドに関する補足（実環境で確認済み）
+
+- `bot` のスコープだけで招待したボットでも、ギルドコマンドを登録できた（現在の Discord では `bot` に `applications.commands` が含まれる）。登録の権限がない場合（HTTP 403）は、招待のし直しを案内するエラーにする。
+- オートコンプリート・コマンドの受信、引数の型（文字列・整数は `long`・真偽値）、遅延応答から 4 秒後の結果への差し替え、全員に見える追加のメッセージを確認した。
+- 未確認: スレッドの中での実行（親チャンネルの取得）、メッセージの発言者のロールの取得（利用側のアプリへの組み込み後に確認する）。
 
 ## 今後の候補
 
-- 会話履歴をリセットするスラッシュコマンド（利用側の仕様 6 章「将来の拡張」）
 - 応答のストリーミング表示のための、送信済みメッセージの編集

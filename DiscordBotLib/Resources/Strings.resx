@@ -72,4 +72,18 @@
   <data name="Error_SendFailed" xml:space="preserve"><value>Discord へのメッセージ送信に失敗しました。</value></data>
   <data name="Error_ResponseEmpty" xml:space="preserve"><value>応答本文が空です。</value></data>
   <data name="Error_InvalidMaxLength" xml:space="preserve"><value>maxLength は 2 以上を指定してください。</value></data>
+  <data name="Error_InvalidCommandName" xml:space="preserve"><value>コマンド名・引数名「{0}」が正しくありません。英小文字・数字・「-」「_」などで 1〜32 文字にしてください。</value></data>
+  <data name="Error_InvalidCommandDescription" xml:space="preserve"><value>「{0}」の説明は 1〜100 文字にしてください。</value></data>
+  <data name="Error_TooManyCommands" xml:space="preserve"><value>1 つのサーバーに登録できるコマンドは {0} 個までです。</value></data>
+  <data name="Error_DuplicateCommandName" xml:space="preserve"><value>コマンド名「{0}」が重複しています。</value></data>
+  <data name="Error_TooManyOptions" xml:space="preserve"><value>コマンド「{0}」の引数は {1} 個までです。</value></data>
+  <data name="Error_DuplicateOptionName" xml:space="preserve"><value>コマンド「{0}」の引数名「{1}」が重複しています。</value></data>
+  <data name="Error_RequiredOptionOrder" xml:space="preserve"><value>コマンド「{0}」の必須の引数「{1}」は、任意の引数より前に並べてください。</value></data>
+  <data name="Error_InvalidChoices" xml:space="preserve"><value>コマンド「{0}」の引数「{1}」の選択肢が正しくありません（{2} 個まで、表示名は 1〜100 文字、値は引数の型に合わせる。オートコンプリートとは同時に指定できない）。</value></data>
+  <data name="Error_InvalidAutocomplete" xml:space="preserve"><value>コマンド「{0}」の引数「{1}」は、型が真偽値のためオートコンプリートにできません。</value></data>
+  <data name="Error_NotRunning" xml:space="preserve"><value>ボットが稼働していません。</value></data>
+  <data name="Error_GuildNotFound" xml:space="preserve"><value>サーバー（ID: {0}）が見つかりません。ボットがそのサーバーに参加しているか確認してください。</value></data>
+  <data name="Error_MissingCommandsScope" xml:space="preserve"><value>サーバーにコマンドを登録する権限がありません。ボットを「applications.commands」のスコープ付きで招待し直してください。</value></data>
+  <data name="Error_RegisterCommandsFailed" xml:space="preserve"><value>スラッシュコマンドの登録に失敗しました。</value></data>
+  <data name="Error_InteractionResponseFailed" xml:space="preserve"><value>スラッシュコマンドへの応答に失敗しました。</value></data>
 </root>

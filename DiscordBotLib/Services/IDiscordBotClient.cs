@@ -50,5 +50,36 @@ namespace DiscordBotLib.Services
         /// Discord から切断して停止する。停止中・エラー状態のときは何もしない。
         /// </summary>
         Task StopAsync();
+
+        /// <summary>
+        /// スラッシュコマンド（仕様 7.2）を受信したときに発生する。UI スレッド以外から発生する。
+        /// Discord は 3 秒以内の応答を求めるため、ハンドラーはすぐに戻り、時間のかかる処理は
+        /// <see cref="ISlashCommandContext.DeferAsync"/> で遅延応答を返してから別タスクで行うこと。
+        /// </summary>
+        event EventHandler<SlashCommandEventArgs>? SlashCommandReceived;
+
+        /// <summary>
+        /// スラッシュコマンドの引数の入力中に、候補の問い合わせ（オートコンプリート）を受信したときに発生する。
+        /// UI スレッド以外から発生する。3 秒以内に <see cref="IAutocompleteContext.RespondAsync"/> で応答すること。
+        /// </summary>
+        event EventHandler<AutocompleteEventArgs>? AutocompleteReceived;
+
+        /// <summary>
+        /// ボットが参加しているサーバーの一覧（チャンネル・ロールを含む）を返す（名前順）。
+        /// 稼働中（<see cref="BotConnectionState.Running"/>）でない場合は空の一覧を返す。
+        /// </summary>
+        IReadOnlyList<GuildInfo> GetGuilds();
+
+        /// <summary>
+        /// 指定したサーバーに、スラッシュコマンドを登録する（ギルドコマンド。仕様 7.2.1）。
+        /// そのサーバーに本ボットが登録していたコマンドは、指定した一覧で置き換える（空の一覧を渡すと、すべて削除する）。
+        /// </summary>
+        /// <param name="guildId">サーバー ID</param>
+        /// <param name="commands">登録するコマンドの一覧</param>
+        /// <param name="cancellationToken">キャンセルトークン</param>
+        /// <exception cref="ArgumentException">コマンドの定義が Discord の制限を満たさない場合</exception>
+        /// <exception cref="InvalidOperationException">稼働中でない場合</exception>
+        /// <exception cref="DiscordBotException">サーバーが見つからない、登録の権限がない、登録に失敗した場合</exception>
+        Task RegisterGuildCommandsAsync(ulong guildId, IReadOnlyList<SlashCommandDefinition> commands, CancellationToken cancellationToken = default);
     }
 }
