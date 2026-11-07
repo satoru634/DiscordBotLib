@@ -87,6 +87,9 @@ namespace DiscordBotLib.Services
         public event EventHandler<AutocompleteEventArgs>? AutocompleteReceived;
 
         /// <inheritdoc />
+        public event EventHandler? GuildsChanged;
+
+        /// <inheritdoc />
         public async Task StartAsync(string token, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(token))
@@ -116,6 +119,11 @@ namespace DiscordBotLib.Services
                 client.MessageReceived += OnMessageReceivedAsync;
                 client.SlashCommandExecuted += OnSlashCommandExecutedAsync;
                 client.AutocompleteExecuted += OnAutocompleteExecutedAsync;
+                client.GuildAvailable += OnGuildChangedAsync;
+                client.GuildUnavailable += OnGuildChangedAsync;
+                client.JoinedGuild += OnGuildChangedAsync;
+                client.LeftGuild += OnGuildChangedAsync;
+                client.GuildUpdated += OnGuildUpdatedAsync;
                 _client = client;
 
                 try
@@ -172,7 +180,9 @@ namespace DiscordBotLib.Services
                 return Array.Empty<GuildInfo>();
             }
 
+            // 接続した直後は、サーバーの情報（名前・チャンネル・ロール）が少し遅れて届くため、届いていないサーバーは含めない
             return client.Guilds
+                .Where(IsGuildReady)
                 .Select(ToGuildInfo)
                 .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
@@ -265,6 +275,11 @@ namespace DiscordBotLib.Services
             client.MessageReceived -= OnMessageReceivedAsync;
             client.SlashCommandExecuted -= OnSlashCommandExecutedAsync;
             client.AutocompleteExecuted -= OnAutocompleteExecutedAsync;
+            client.GuildAvailable -= OnGuildChangedAsync;
+            client.GuildUnavailable -= OnGuildChangedAsync;
+            client.JoinedGuild -= OnGuildChangedAsync;
+            client.LeftGuild -= OnGuildChangedAsync;
+            client.GuildUpdated -= OnGuildUpdatedAsync;
             try
             {
                 await client.StopAsync();
@@ -312,6 +327,46 @@ namespace DiscordBotLib.Services
             SetState(BotConnectionState.Running);
             return Task.CompletedTask;
         }
+
+        /// <summary>
+        /// サーバーの情報が届いた・使えなくなった、サーバーに参加した・外れたときの処理。
+        /// </summary>
+        private Task OnGuildChangedAsync(SocketGuild guild)
+        {
+            RaiseGuildsChanged();
+            return Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// サーバーの情報が更新されたときの処理。一覧に表示する名前が変わった場合だけ通知する。
+        /// </summary>
+        private Task OnGuildUpdatedAsync(SocketGuild before, SocketGuild after)
+        {
+            if (!string.Equals(before.Name, after.Name, StringComparison.Ordinal))
+            {
+                RaiseGuildsChanged();
+            }
+
+            return Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// 稼働中であれば <see cref="GuildsChanged"/> を発生させる。
+        /// </summary>
+        private void RaiseGuildsChanged()
+        {
+            if (_isStopping || State != BotConnectionState.Running)
+            {
+                return;
+            }
+
+            GuildsChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>
+        /// サーバーの情報（名前など）が届いていて、使える状態かどうか。
+        /// </summary>
+        internal static bool IsGuildReady(SocketGuild guild) => guild.IsConnected && !string.IsNullOrEmpty(guild.Name);
 
         /// <summary>
         /// Gateway からの切断時の処理。回復しない切断はエラーとして停止し、それ以外は自動再接続に任せる。

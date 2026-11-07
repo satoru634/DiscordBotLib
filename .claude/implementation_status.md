@@ -19,7 +19,7 @@
 | スラッシュコマンドの定義の検証（名前・説明・引数・選択肢・数の制限） | `Helpers/SlashCommandValidator` | 7.2 |
 | スラッシュコマンドの受信と応答（遅延応答・結果への差し替え・追加のメッセージ・分割・通知の抑止） | `SlashCommandReceived`、`Models/ISlashCommandContext`（実装: `Services/SocketSlashCommandContext`） | 7.2.2・7.2.4 |
 | オートコンプリートの受信と応答（25 件・100 文字の制限） | `AutocompleteReceived`、`Models/IAutocompleteContext`、`Helpers/AutocompleteChoiceLimiter` | 7.2.2 |
-| サーバー・チャンネル・ロールの一覧 | `DiscordBotClient.GetGuilds`、`Models/GuildInfo` | 7.2.1・7.5 |
+| サーバー・チャンネル・ロールの一覧と、その変化の通知（接続直後に情報が届いたとき・参加・離脱・名前の変更） | `DiscordBotClient.GetGuilds` / `GuildsChanged`、`Models/GuildInfo` | 7.2.1・7.5 |
 | 発言者・コマンド実行者のロール・管理者かどうか、スレッドの親チャンネル（権限の判定用） | `IIncomingMessage` / `ISlashCommandContext` / `IAutocompleteContext` | 7.5 |
 
 ### 挙動に関する補足

@@ -16,7 +16,7 @@
 
 | 型 | 役割 |
 |---|---|
-| `IDiscordBotClient` / `DiscordBotClient` | ボットの起動（`StartAsync`）・停止（`StopAsync`）、接続状態（`State` / `StateChanged`）、応答対象メッセージの受信通知（`MessageReceived`）、スラッシュコマンド・オートコンプリートの受信通知（`SlashCommandReceived` / `AutocompleteReceived`）、ギルドコマンドの登録（`RegisterGuildCommandsAsync`）、サーバー一覧（`GetGuilds`） |
+| `IDiscordBotClient` / `DiscordBotClient` | ボットの起動（`StartAsync`）・停止（`StopAsync`）、接続状態（`State` / `StateChanged`）、応答対象メッセージの受信通知（`MessageReceived`）、スラッシュコマンド・オートコンプリートの受信通知（`SlashCommandReceived` / `AutocompleteReceived`）、ギルドコマンドの登録（`RegisterGuildCommandsAsync`）、サーバー一覧（`GetGuilds`）とその変化の通知（`GuildsChanged`） |
 | `ISlashCommandContext` / `IAutocompleteContext` | 受信したスラッシュコマンド・オートコンプリートの問い合わせ。場所・実行者のロール・管理者かどうかを持ち、応答（`DeferAsync` / `RespondAsync` / `FollowupAsync`、候補の `RespondAsync`）を行う |
 | `SlashCommandDefinition` / `SlashCommandOptionDefinition` / `SlashCommandChoice` | 登録するスラッシュコマンドの定義（Discord.Net の型を使わずに定義する） |
 | `GuildInfo` / `GuildChannelInfo` / `GuildRoleInfo` | サーバー・チャンネル（スレッドを除く）・ロール（@everyone を除く）の情報 |
@@ -57,6 +57,7 @@ Stopped ──StartAsync──▶ Connecting ──接続完了（Connected）�
 - 登録の前に `SlashCommandValidator` で Discord の制限（名前は英小文字・数字・`-`・`_` などで 1〜32 文字、説明は 1〜100 文字、引数は 25 個まで、必須の引数は任意の引数より前、選択肢は 25 個まで、1 サーバーあたり 100 コマンドまで など）を検証し、分かりやすいメッセージの `ArgumentException` にする。
 - `SlashCommandReceived` / `AutocompleteReceived` は Discord.Net のスレッドから同期的に発生する。Discord は 3 秒以内の応答を求めるため、利用側はハンドラーからすぐに戻り、時間のかかる処理は遅延応答（`DeferAsync`）を返してから別タスクで行う。
 - `ISlashCommandContext.RespondAsync` は、遅延応答のあとなら「考え中…」を結果に差し替え（`ModifyOriginalResponseAsync`）、そうでなければ通常の応答を返す。2000 文字を超える分は追加のメッセージ（`FollowupAsync`）で送る。メンションによる通知は行わない。
+- Discord は、接続した直後にはサーバーの名前・チャンネル・ロールをまだ送ってこない（`Connected` の後に、サーバーごとに `GuildAvailable` で届く）。`GetGuilds` は情報が届いていないサーバー（`SocketGuild.IsConnected` が false、または名前が空）を含めず、届いたとき・サーバーに参加した・外れたとき・名前が変わったときに `GuildsChanged` を発生させる（稼働中のみ）。利用側は、`GuildsChanged` を受けてコマンドの登録や一覧の表示をやり直す。
 - サーバー外（DM）からのコマンド・オートコンプリートは、ギルドコマンドのため届かない（届いても無視する）。
 
 ### 例外メッセージの多言語化

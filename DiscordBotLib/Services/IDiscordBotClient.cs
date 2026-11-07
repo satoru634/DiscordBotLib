@@ -65,8 +65,18 @@ namespace DiscordBotLib.Services
         event EventHandler<AutocompleteEventArgs>? AutocompleteReceived;
 
         /// <summary>
+        /// 稼働中に、<see cref="GetGuilds"/> が返すサーバーの一覧が変わったときに発生する（UI スレッド以外から発生する）。
+        /// 接続した直後に各サーバーの情報が届いたとき、サーバーに参加した・サーバーから外れたとき、
+        /// サーバー名が変わったとき、サーバーが一時的に使えなくなった・使えるようになったときに発生する。
+        /// 接続した直後は、サーバーの情報が届くたびに続けて発生する。
+        /// </summary>
+        event EventHandler? GuildsChanged;
+
+        /// <summary>
         /// ボットが参加しているサーバーの一覧（チャンネル・ロールを含む）を返す（名前順）。
         /// 稼働中（<see cref="BotConnectionState.Running"/>）でない場合は空の一覧を返す。
+        /// 接続した直後でサーバーの情報（名前・チャンネル・ロール）がまだ届いていないサーバーや、
+        /// 一時的に使えなくなっているサーバーは含めない（届いたら <see cref="GuildsChanged"/> が発生する）。
         /// </summary>
         IReadOnlyList<GuildInfo> GetGuilds();
 
