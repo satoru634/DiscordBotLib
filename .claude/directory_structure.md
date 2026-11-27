@@ -4,7 +4,7 @@
 DiscordBotLib/                              <- リポジトリルート
   DiscordBotLib.sln
   CLAUDE.md
-  .claude/                                  <- Claude Code 向けドキュメント
+  .claude/                                  <- Claude Code 向けドキュメント（実装状況・技術スタック・ディレクトリ構成・クラス関係図 class_diagram.md）
   DiscordBotLib/                            <- クラスライブラリ（net8.0）
     DiscordBotLib.csproj
     DiscordBotException.cs                  <- 本ライブラリが送出する例外
